@@ -1,0 +1,464 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SentinelMark Dashboard</title>
+  <style>
+    :root {
+      --bg: #f3efe5;
+      --panel: #fffaf1;
+      --ink: #172121;
+      --muted: #5e6a6a;
+      --accent: #c96b2c;
+      --accent-2: #1f6e62;
+      --line: #dbcdb6;
+    }
+    body {
+      margin: 0;
+      font-family: Georgia, "Times New Roman", serif;
+      background:
+        radial-gradient(circle at top right, rgba(201,107,44,0.18), transparent 30%),
+        linear-gradient(180deg, #f7f2e9 0%, var(--bg) 100%);
+      color: var(--ink);
+    }
+    .wrap {
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 32px 20px 64px;
+    }
+    .hero {
+      display: grid;
+      gap: 12px;
+      margin-bottom: 28px;
+    }
+    .eyebrow {
+      color: var(--accent-2);
+      font-size: 14px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+    }
+    h1 {
+      margin: 0;
+      font-size: clamp(36px, 7vw, 68px);
+      line-height: 0.95;
+    }
+    .subtitle {
+      max-width: 680px;
+      color: var(--muted);
+      font-size: 18px;
+      line-height: 1.5;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: 1.2fr 1fr;
+      gap: 20px;
+    }
+    .card {
+      background: rgba(255,250,241,0.92);
+      border: 1px solid var(--line);
+      border-radius: 24px;
+      padding: 20px;
+      box-shadow: 0 16px 40px rgba(23,33,33,0.08);
+    }
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+    .stat {
+      padding: 14px;
+      border-radius: 18px;
+      background: #fff;
+      border: 1px solid var(--line);
+    }
+    .stat strong {
+      display: block;
+      font-size: 28px;
+      margin-bottom: 6px;
+    }
+    form {
+      display: grid;
+      gap: 12px;
+    }
+    input, button {
+      width: 100%;
+      box-sizing: border-box;
+      padding: 12px 14px;
+      border-radius: 14px;
+      border: 1px solid var(--line);
+      font: inherit;
+    }
+    button {
+      background: linear-gradient(135deg, var(--accent), #df8a4e);
+      color: white;
+      border: none;
+      cursor: pointer;
+      font-weight: bold;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+    th, td {
+      text-align: left;
+      padding: 12px 8px;
+      border-bottom: 1px solid var(--line);
+      vertical-align: top;
+      font-size: 14px;
+    }
+    .pill {
+      display: inline-block;
+      padding: 5px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      background: rgba(31,110,98,0.12);
+      color: var(--accent-2);
+    }
+    .pill.queued { background: rgba(201,107,44,0.12); color: var(--accent); }
+    .pill.processing { background: rgba(44,107,201,0.12); color: #2c6bc9; }
+    .pill.failed { background: rgba(201,44,44,0.12); color: #c92c2c; }
+    
+    .muted {
+      color: var(--muted);
+      font-size: 13px;
+    }
+    
+    /* Modal styles */
+    .modal {
+      display: none;
+      position: fixed;
+      top: 0; left: 0; width: 100%; height: 100%;
+      background: rgba(0,0,0,0.5);
+      z-index: 100;
+      align-items: center;
+      justify-content: center;
+    }
+    .modal.active {
+      display: flex;
+    }
+    .modal-content {
+      background: var(--panel);
+      padding: 24px;
+      border-radius: 16px;
+      width: 90%;
+      max-width: 600px;
+      max-height: 80vh;
+      overflow-y: auto;
+    }
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 16px;
+    }
+    .close-btn {
+      background: none;
+      border: none;
+      font-size: 24px;
+      cursor: pointer;
+      color: var(--muted);
+      width: auto;
+      padding: 0;
+    }
+    .detail-row {
+      margin-bottom: 12px;
+      word-break: break-all;
+    }
+    
+    /* Toast Alert */
+    #toast-container {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      z-index: 9999;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .toast {
+      background: var(--ink);
+      color: white;
+      padding: 16px 20px;
+      border-radius: 12px;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.2);
+      font-size: 14px;
+      opacity: 0;
+      transform: translateY(20px);
+      transition: opacity 0.3s, transform 0.3s;
+      display: flex;
+      flex-direction: column;
+    }
+    .toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+    .toast-title {
+      font-weight: bold;
+      color: #df8a4e;
+      margin-bottom: 4px;
+    }
+
+    @media (max-width: 900px) {
+      .grid { grid-template-columns: 1fr; }
+      .stats { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <section class="hero">
+      <div class="eyebrow">SentinelMark Phase 1</div>
+      <h1>Register. Fingerprint. Anchor. Verify.</h1>
+      <div class="subtitle">
+        Upload a sports clip, queue the fingerprinting pipeline, and watch the asset lifecycle update with frame counts,
+        storage locations, and blockchain proof metadata.
+      </div>
+    </section>
+
+    <div class="stats" id="stats"></div>
+
+    <section class="grid">
+      <div class="card">
+        <h2>Asset Registration</h2>
+        <form id="upload-form">
+          <input name="asset_name" placeholder="Asset name" required />
+          <input name="organization_name" placeholder="Organization" />
+          <input name="interval_sec" type="number" step="0.5" value="1" min="0.5" />
+          <input name="video" type="file" accept="video/*" required />
+          <button type="submit">Register Asset</button>
+        </form>
+        <p class="muted" id="upload-status">Waiting for upload.</p>
+      </div>
+
+      <div class="card">
+        <h2>Detection Notes</h2>
+        <p class="muted">
+          Assets move through <strong>queued</strong>, <strong>processing</strong>, and <strong>completed</strong>.
+          The closed loop now fans crawl results into detection jobs, scores likely matches, and raises alerts when
+          confidence crosses a verdict threshold.
+        </p>
+      </div>
+    </section>
+
+    <section class="card" style="margin-top: 20px;">
+      <h2>Asset Library</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>Asset</th>
+            <th>Status</th>
+            <th>Frames</th>
+            <th>Blockchain Proof</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody id="asset-table"></tbody>
+      </table>
+    </section>
+
+    <section class="card" style="margin-top: 20px;">
+      <h2>Recent Alerts</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>Severity</th>
+            <th>Asset</th>
+            <th>Similarity</th>
+            <th>Source</th>
+          </tr>
+        </thead>
+        <tbody id="alert-table"></tbody>
+      </table>
+    </section>
+  </div>
+
+  <div class="modal" id="details-modal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2 id="modal-title">Asset Details</h2>
+        <button class="close-btn" onclick="closeModal()">&times;</button>
+      </div>
+      <div id="modal-body"></div>
+    </div>
+  </div>
+
+  <div id="toast-container"></div>
+
+  <script>
+    let globalAssets = [];
+    
+    function shortenHash(hash) {
+      if (!hash) return '';
+      if (hash.length <= 14) return hash;
+      return hash.substring(0, 8) + '...' + hash.substring(hash.length - 6);
+    }
+
+    function showToast(title, message) {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      toast.className = 'toast';
+      toast.innerHTML = `<div class="toast-title">🚨 ${title}</div><div>${message}</div>`;
+      container.appendChild(toast);
+      
+      // Trigger reflow and show
+      setTimeout(() => toast.classList.add('show'), 10);
+      
+      // Remove after 5 seconds
+      setTimeout(() => {
+        toast.classList.remove('show');
+        setTimeout(() => toast.remove(), 300);
+      }, 5000);
+    }
+    
+    function showModal(id) {
+      const asset = globalAssets.find(a => a.id === id);
+      if (!asset) return;
+      
+      document.getElementById('modal-title').textContent = asset.name;
+      
+      const framePaths = asset.frames.slice(0, 3).map(f => f.frame_path).join('<br/>');
+      const moreFrames = asset.frames.length > 3 ? '<br/><em>...and more</em>' : '';
+      
+      let html = `
+        <div class="detail-row"><strong>Status:</strong> ${asset.status}</div>
+        <div class="detail-row"><strong>Payload Hash:</strong> ${asset.blockchain_payload_hash || 'N/A'}</div>
+        <div class="detail-row"><strong>Tx Hash:</strong> ${asset.blockchain_tx_hash || 'N/A'}</div>
+        <div class="detail-row"><strong>Explorer:</strong> ${asset.blockchain_explorer_url ? \`<a href="\${asset.blockchain_explorer_url}" target="_blank">View on Explorer</a>\` : 'N/A'}</div>
+        <div class="detail-row"><strong>Sample Frames:</strong><br/>
+          <div style="background:rgba(0,0,0,0.05); padding:8px; border-radius:4px; font-family:monospace; font-size:12px;">
+            ${framePaths || 'None yet'}${moreFrames}
+          </div>
+        </div>
+      `;
+      if (asset.processing_error) {
+        html += `<div class="detail-row" style="color:red;"><strong>Error:</strong> ${asset.processing_error}</div>`;
+      }
+      
+      document.getElementById('modal-body').innerHTML = html;
+      document.getElementById('details-modal').classList.add('active');
+    }
+    
+    function closeModal() {
+      document.getElementById('details-modal').classList.remove('active');
+    }
+
+    async function loadAssets() {
+      const response = await fetch('/assets');
+      const assets = await response.json();
+      globalAssets = assets;
+      
+      document.getElementById('asset-table').innerHTML = assets.map(asset => {
+        const anchored = (asset.blockchain_tx_hash || asset.blockchain_payload_hash) ? 'Yes' : 'No';
+        const txDisplay = asset.blockchain_tx_hash 
+          ? `<a href="${asset.blockchain_explorer_url}" target="_blank">${shortenHash(asset.blockchain_tx_hash)}</a>` 
+          : (asset.blockchain_payload_hash ? shortenHash(asset.blockchain_payload_hash) : 'Pending');
+          
+        return `
+        <tr>
+          <td>
+            <strong>${asset.name}</strong><br />
+            <span class="muted">${asset.organization ?? 'No organization'}</span>
+          </td>
+          <td>
+            <span class="pill ${asset.status}">${asset.status}</span><br />
+            <span class="muted">${asset.processing_task_id ?? 'No task id'}</span>
+          </td>
+          <td>
+            <strong>${asset.frame_count}</strong><br />
+            <span class="muted">${asset.duration_sec ? asset.duration_sec.toFixed(2) : '0'} sec</span>
+          </td>
+          <td>
+            <strong>Anchored: ${anchored}</strong><br/>
+            <span class="muted">${txDisplay}</span>
+          </td>
+          <td>
+            <button style="width:auto; padding:6px 12px; font-size:12px; border-radius:8px;" onclick="showModal(${asset.id})">Details</button>
+          </td>
+        </tr>
+      `}).join('');
+
+      const completed = assets.filter(asset => asset.status === 'completed').length;
+      const queued = assets.filter(asset => asset.status === 'queued' || asset.status === 'processing').length;
+      const anchored = assets.filter(asset => asset.blockchain_tx_hash || asset.blockchain_payload_hash).length;
+      document.getElementById('stats').innerHTML = `
+        <div class="stat"><strong>${assets.length}</strong>Total Assets</div>
+        <div class="stat"><strong>${queued}</strong>In Flight</div>
+        <div class="stat"><strong>${anchored}</strong>Anchored</div>
+      `;
+    }
+
+    async function loadAlerts() {
+      const response = await fetch('/detect/alerts');
+      const payload = await response.json();
+      const alerts = payload.alerts || [];
+      document.getElementById('alert-table').innerHTML = alerts.map(alert => `
+        <tr>
+          <td><span class="pill ${alert.severity === 'strong_match' ? 'failed' : 'queued'}">${alert.severity}</span></td>
+          <td>${alert.asset_id ?? 'Unknown asset'}</td>
+          <td>${alert.similarity ? Number(alert.similarity).toFixed(3) : 'N/A'}<br /><span class="muted">${alert.confidence ? Number(alert.confidence).toFixed(3) : ''}</span></td>
+          <td><span class="muted">${alert.video_url ?? 'N/A'}</span></td>
+        </tr>
+      `).join('') || '<tr><td colspan="4" class="muted">No alerts yet.</td></tr>';
+    }
+
+    document.getElementById('upload-form').addEventListener('submit', async (event) => {
+      event.preventDefault();
+      const form = new FormData(event.target);
+      document.getElementById('upload-status').textContent = 'Uploading and queuing...';
+      try {
+        const response = await fetch('/register', { method: 'POST', body: form });
+        const payload = await response.json();
+        document.getElementById('upload-status').textContent = 'Success! Task ID: ' + payload.task_id;
+      } catch (err) {
+        document.getElementById('upload-status').textContent = 'Error uploading.';
+      }
+      event.target.reset();
+      await loadAssets();
+    });
+
+    // WebSocket initialization for real-time alerts
+    function initWebSocket() {
+      const protocol = window.location.protocol === "https:" ? "wss://" : "ws://";
+      const wsUrl = protocol + window.location.host + "/detect/ws";
+      const ws = new WebSocket(wsUrl);
+
+      ws.onmessage = function(event) {
+        const alert = JSON.parse(event.data);
+        
+        // Show Toast popup
+        showToast("Piracy Alert Detected!", `Source: ${alert.video_url || 'Unknown'}<br/>Confidence: ${(alert.confidence * 100).toFixed(1)}%`);
+        
+        // Insert directly into table for instant update
+        const tbody = document.getElementById('alert-table');
+        if (tbody.innerHTML.includes("No alerts yet.")) {
+            tbody.innerHTML = '';
+        }
+        const row = document.createElement('tr');
+        row.innerHTML = `
+          <td><span class="pill ${alert.severity === 'strong_match' ? 'failed' : 'queued'}">${alert.severity}</span></td>
+          <td>${alert.asset_id ?? 'Unknown asset'}</td>
+          <td>${alert.similarity ? Number(alert.similarity).toFixed(3) : 'N/A'}<br /><span class="muted">${alert.confidence ? Number(alert.confidence).toFixed(3) : ''}</span></td>
+          <td><span class="muted">${alert.video_url ?? 'N/A'}</span></td>
+        `;
+        tbody.insertBefore(row, tbody.firstChild);
+      };
+
+      ws.onclose = function() {
+        // Retry connection after 3 seconds
+        setTimeout(initWebSocket, 3000);
+      };
+    }
+
+    loadAssets();
+    loadAlerts();
+    initWebSocket();
+    setInterval(() => {
+      loadAssets();
+      // Alerts are updated via WebSocket now, but keep fallback polling just in case
+      // loadAlerts(); 
+    }, 5000);
+  </script>
+</body>
+</html>
