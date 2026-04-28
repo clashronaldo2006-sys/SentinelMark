@@ -7,6 +7,7 @@ from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 
 from app.api.detection_routes import router as detection_router
+from app.api.edge_routes import router as edge_router
 from app.api.routes import router
 from app.core.logging import setup_logging
 
@@ -25,3 +26,4 @@ async def log_requests(request: Request, call_next):
 
 app.include_router(router)
 app.include_router(detection_router)
+app.include_router(edge_router)

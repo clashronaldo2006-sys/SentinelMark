@@ -1,0 +1,19 @@
+{
+  "original_assets": [
+    {
+      "name": "movie_trailer_official",
+      "title": "Action Movie Official Trailer",
+      "frame_count": 2
+    }
+  ],
+  "piracy_targets": [
+    {
+      "name": "pirated_upload_1",
+      "title": "Action Movie - Full Movie FREE",
+      "expected_match": "movie_trailer_official"
+    }
+  ],
+  "expected_matches": {
+    "pirated_upload_1": "movie_trailer_official"
+  }
+}
